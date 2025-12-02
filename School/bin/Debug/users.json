@@ -1,0 +1,12 @@
+[
+  {
+    "Login": "hh",
+    "Password": "11",
+    "Role": "завуч"
+  },
+  {
+    "Login": "qwerty",
+    "Password": "asd",
+    "Role": "директор"
+  }
+]

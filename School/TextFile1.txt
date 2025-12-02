@@ -1,0 +1,213 @@
+using System;
+using System.Data;
+using System.Data.SqlClient;
+using System.Windows.Forms;
+
+namespace School
+{
+    public partial class Form1 : Form
+    {
+        private string connectionString = @"Data Source = VL-3\SQLEXPRESS;Initial Catalog=RentPlaces;Integrated Security = True";
+  
+        public Form1()
+            {
+                InitializeComponent();
+
+                LoadData();
+
+                dataGridView.SelectionChanged += dataGridView_SelectionChanged;
+                AddButton.Click += AddButton_Click;
+                RemoveButton.Click += RemoveButton_Click;
+                CorrectButton.Click += CorrectButton_Click;
+            }
+
+
+        private void LoadData()
+        {
+            string query = @"
+            SELECT s.StudentID, s.Name AS StudentName, s.Surname AS StudentSurname, c.ClassName,
+                   t.Name AS TeacherName, t.Surname AS TeacherSurname,
+                   g.Subject, g.Score, g.GradeDate
+            FROM Students s
+            JOIN Classes c ON s.ClassID = c.ClassID
+            JOIN Teachers t ON c.TeacherID = t.TeacherID
+            LEFT JOIN Grades g ON s.StudentID = g.StudentID";
+
+            using (SqlConnection conn = new SqlConnection(connectionString))
+            using (SqlDataAdapter adapter = new SqlDataAdapter(query, conn))
+            {
+                DataTable dt = new DataTable();
+                adapter.Fill(dt);
+                dataGridView.DataSource = dt;
+            }
+        }
+
+
+        private void dataGridView_SelectionChanged(object sender, EventArgs e)
+        {
+            if (dataGridView.CurrentRow != null)
+            {
+                var row = dataGridView.CurrentRow;
+                textBoxName.Text = row.Cells["StudentName"].Value?.ToString() ?? "";
+                textBoxSurname.Text = row.Cells["StudentSurname"].Value?.ToString() ?? "";
+                textBoxClass.Text = row.Cells["ClassName"].Value?.ToString() ?? "";
+                textBoxGrade.Text = row.Cells["Score"].Value?.ToString() ?? "";
+            }
+        }
+
+
+        private void AddButton_Click(object sender, EventArgs e)
+        {
+            string name = textBoxName.Text.Trim();
+            string surname = textBoxSurname.Text.Trim();
+            string className = textBoxClass.Text.Trim();
+
+            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(surname) || string.IsNullOrEmpty(className))
+            {
+                MessageBox.Show("Пожалуйста, заполните все поля для нового ученика.");
+                return;
+            }
+
+            using (SqlConnection conn = new SqlConnection(connectionString))
+            {
+                conn.Open();
+
+                int classID = 0;
+                string getClassIDQuery = "SELECT ClassID FROM Classes WHERE ClassName = @ClassName";
+                using (SqlCommand cmd = new SqlCommand(getClassIDQuery, conn))
+                {
+                    cmd.Parameters.AddWithValue("@ClassName", className);
+                    object result = cmd.ExecuteScalar();
+                    if (result != null)
+                    {
+                        classID = Convert.ToInt32(result);
+                    }
+                    else
+                    {
+                        MessageBox.Show("Класс с таким именем не найден.");
+                        return;
+                    }
+                }
+
+                string insertStudent = "INSERT INTO Students (Name, Surname, ClassID) VALUES (@Name, @Surname, @ClassID)";
+                using (SqlCommand cmd = new SqlCommand(insertStudent, conn))
+                {
+                    cmd.Parameters.AddWithValue("@Name", name);
+                    cmd.Parameters.AddWithValue("@Surname", surname);
+                    cmd.Parameters.AddWithValue("@ClassID", classID);
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            LoadData();
+        }
+
+        private void RemoveButton_Click(object sender, EventArgs e)
+        {
+            if (dataGridView.CurrentRow != null && int.TryParse(dataGridView.CurrentRow.Cells["StudentID"].Value?.ToString(), out int studentID))
+            {
+                using (SqlConnection conn = new SqlConnection(connectionString))
+                {
+                    conn.Open();
+
+                    string deleteGrades = "DELETE FROM Grades WHERE StudentID = @StudentID";
+                    using (SqlCommand cmd = new SqlCommand(deleteGrades, conn))
+                    {
+                        cmd.Parameters.AddWithValue("@StudentID", studentID);
+                        cmd.ExecuteNonQuery();
+                    }
+
+                    string deleteStudent = "DELETE FROM Students WHERE StudentID = @StudentID";
+                    using (SqlCommand cmd = new SqlCommand(deleteStudent, conn))
+                    {
+                        cmd.Parameters.AddWithValue("@StudentID", studentID);
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+                LoadData();
+            }
+            else
+            {
+                MessageBox.Show("Пожалуйста, выберите ученика для удаления.");
+            }
+        }
+
+        private void CorrectButton_Click(object sender, EventArgs e)
+        {
+            if (dataGridView.CurrentRow != null && int.TryParse(dataGridView.CurrentRow.Cells["StudentID"].Value?.ToString(), out int studentID))
+            {
+                if (!int.TryParse(textBoxGrade.Text.Trim(), out int score) || score < 1 || score > 5)
+                {
+                    MessageBox.Show("Введите корректную оценку (число от 1 до 5).");
+                    return;
+                }
+
+                string subject = "Математика";
+
+                using (SqlConnection conn = new SqlConnection(connectionString))
+                {
+                    conn.Open();
+
+                    string checkGradeQuery = @"
+                    SELECT COUNT(*) FROM Grades WHERE StudentID = @StudentID AND Subject = @Subject";
+
+                    int count;
+                    using (SqlCommand cmd = new SqlCommand(checkGradeQuery, conn))
+                    {
+                        cmd.Parameters.AddWithValue("@StudentID", studentID);
+                        cmd.Parameters.AddWithValue("@Subject", subject);
+                        count = (int)cmd.ExecuteScalar();
+                    }
+
+                    if (count > 0)
+                    {
+                        string updateGrade = @"
+                        UPDATE Grades SET Score = @Score WHERE StudentID = @StudentID AND Subject = @Subject";
+                        using (SqlCommand cmd = new SqlCommand(updateGrade, conn))
+                        {
+                            cmd.Parameters.AddWithValue("@Score", score);
+                            cmd.Parameters.AddWithValue("@StudentID", studentID);
+                            cmd.Parameters.AddWithValue("@Subject", subject);
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+                    else
+                    {
+                        string insertGrade = @"
+                        INSERT INTO Grades (StudentID, Subject, Score, GradeDate)
+                        VALUES (@StudentID, @Subject, @Score, GETDATE())";
+                        using (SqlCommand cmd = new SqlCommand(insertGrade, conn))
+                        {
+                            cmd.Parameters.AddWithValue("@StudentID", studentID);
+                            cmd.Parameters.AddWithValue("@Subject", subject);
+                            cmd.Parameters.AddWithValue("@Score", score);
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+                }
+                LoadData();
+            }
+            else
+            {
+                MessageBox.Show("Пожалуйста, выберите ученика для исправления оценки.");
+            }
+        }
+
+        private void InitializeComponent()
+        {
+            this.SuspendLayout();
+            // 
+            // Form1
+            // 
+            this.ClientSize = new System.Drawing.Size(284, 261);
+            this.Name = "Form1";
+            this.Load += new System.EventHandler(this.Form1_Load);
+            this.ResumeLayout(false);
+
+        }
+
+        private void Form1_Load(object sender, EventArgs e)
+        {
+
+        }
+    }
+}

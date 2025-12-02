@@ -1,0 +1,15 @@
+C:\Users\MKA\School\obj\Debug\School.csproj.AssemblyReference.cache
+C:\Users\MKA\School\obj\Debug\School.csproj.SuggestedBindingRedirects.cache
+C:\Users\MKA\School\obj\Debug\School.MainMenu.resources
+C:\Users\MKA\School\obj\Debug\School.Properties.Resources.resources
+C:\Users\MKA\School\obj\Debug\School.csproj.GenerateResource.cache
+C:\Users\MKA\School\obj\Debug\School.csproj.CoreCompileInputs.cache
+C:\Users\MKA\School\bin\Debug\School.exe.config
+C:\Users\MKA\School\bin\Debug\School.exe
+C:\Users\MKA\School\bin\Debug\School.pdb
+C:\Users\MKA\School\obj\Debug\School.exe
+C:\Users\MKA\School\obj\Debug\School.pdb
+C:\Users\MKA\School\obj\Debug\School.Form2.resources
+C:\Users\MKA\School\bin\Debug\Newtonsoft.Json.dll
+C:\Users\MKA\School\bin\Debug\Newtonsoft.Json.xml
+C:\Users\MKA\School\obj\Debug\School.csproj.CopyComplete
